@@ -60,8 +60,9 @@ figure{margin:0;display:flex;flex-direction:column;gap:10px;min-width:0}figcapti
 <main>
   <header>
     <h1>Báo cáo hằng tuần: model Damage</h1>
-    <p class="sub">Mỗi tuần một trang, so kết quả tuần này với tuần trước (trang đầu tiên chưa có tuần trước để so). Số chung là micro-F1 và macro-F1 B3 ở conf 0,25; cột Chênh là micro-F1 so với tuần trước.</p>
+    <p class="sub">Mỗi tuần một trang, so kết quả tuần này với tuần trước. Micro-F1, macro-F1 (B3, conf 0,25) và cột Chênh luôn tính trên <b>ảnh chung</b>, tức các nguồn mà cả hai model đều đã train, nên so được giữa các tuần. Cột "Nguồn mới" là micro-F1 trên ảnh của nguồn vừa thêm (tuần trước → tuần này); model tuần trước chưa từng thấy nguồn đó, nên không dùng để kết luận model tốt hơn.</p>
   </header>
-  <div class="tw"><table><thead><tr><th>Tuần (ngày)</th><th class="r">Micro-F1</th><th class="r">Macro-F1</th><th class="r">Chênh</th><th>So sánh</th></tr></thead><tbody><tr><td><a href="reports/2026-12-08.html">2026-12-08</a></td><td class="r">0,608</td><td class="r">0,584</td><td class="r">+0,032</td><td>4 batch so với 3 batch</td></tr><tr><td><a href="reports/2026-11-27.html">2026-11-27</a></td><td class="r">0,605</td><td class="r">0,586</td><td class="r">—</td><td>clean150 (3 batch)</td></tr></tbody></table></div>
+  <figure><div class="tw"><table><thead><tr><th>Tuần (ngày)</th><th class="r">Ảnh chung</th><th class="r">Micro-F1</th><th class="r">Macro-F1</th><th class="r">Chênh</th><th class="r">Nguồn mới</th><th>So sánh</th></tr></thead><tbody><tr><td><a href="reports/2026-12-08.html">2026-12-08</a></td><td class="r">558</td><td class="r">0,594</td><td class="r">0,571</td><td class="r">−0,011</td><td class="r">0,486 → 0,654 <span class=c>(GIC-11)</span></td><td>4 batch so với 3 batch</td></tr><tr><td><a href="reports/2026-11-27.html">2026-11-27</a></td><td class="r">558</td><td class="r">0,605</td><td class="r">0,586</td><td class="r">—</td><td class="r">—</td><td>clean150 (3 batch)</td></tr></tbody></table></div>
+  <figcaption><b>Table 1:</b> Các tuần đã báo cáo, mới nhất trên cùng. Chênh là micro-F1 của tuần này trừ micro-F1 của model tuần trước, cùng chấm trên ảnh chung; dưới khoảng 0,02 nằm trong nhiễu. "—" là không có (báo cáo đầu tiên hoặc không thêm nguồn mới).</figcaption></figure>
 </main>
 </body></html>
