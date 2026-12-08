@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Báo cáo hằng tuần: model Damage</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one narrow column. Verdict first, then data sizes, results table, per-class bars, evaluation protocol. */
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2430; --muted:#5d6b7c; --line:#dfe4ea;
+  --old:#9aa8b8; --new:#0f7b78; --warn:#b45309; --warn-bg:#fef3e2; --track:#eceff3; --good:#1a7f37; --bad:#b4372f;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12171d; --panel:#1a212a; --fg:#e8edf2; --muted:#93a0af; --line:#2a333e;
+  --old:#6f7f91; --new:#3fc1bc; --warn:#f0b35a; --warn-bg:#2b2112; --track:#232c36; --good:#4cc38a; --bad:#f08a80; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12171d; --panel:#1a212a; --fg:#e8edf2; --muted:#93a0af; --line:#2a333e;
+  --old:#6f7f91; --new:#3fc1bc; --warn:#f0b35a; --warn-bg:#2b2112; --track:#232c36; --good:#4cc38a; --bad:#f08a80; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.5;
+  padding-block:32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:1.9rem;line-height:1.15}
+h2{font-size:1.25rem}
+h3{font-size:1rem;margin-top:6px}
+p{margin:0}
+.sub{color:var(--muted);margin-top:8px;max-width:62ch}
+section{display:flex;flex-direction:column;gap:14px;min-width:0}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.rows{display:flex;flex-direction:column;gap:18px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.row{display:grid;grid-template-columns:150px 1fr;gap:6px 16px;align-items:center}
+.row .lab{font-size:.9rem;font-weight:500}
+.row .lab small{display:block;color:var(--muted);font-weight:400;font-size:.78rem}
+.bars{display:flex;flex-direction:column;gap:5px;min-width:0}
+.bar{display:flex;align-items:center;gap:8px;min-width:0}
+.fill{height:16px;border-radius:3px;flex:none}
+.val{font-size:.85rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.delta{font-size:.8rem;color:var(--new);font-weight:600;margin-left:4px}
+.delta.neg{color:var(--bad)}
+.note{font-size:.85rem;color:var(--muted)}
+.status{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.status b{color:var(--warn)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem;background:var(--panel);border:1px solid var(--line)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td.r,th.r{text-align:right}
+ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:8px;max-width:68ch}
+tr.grp td{background:var(--track);font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.c{color:var(--muted);font-size:.8rem}
+ol{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px;max-width:68ch}
+code{font-size:.85em;background:var(--track);padding:1px 5px;border-radius:4px}
+td.best{font-weight:700;color:var(--good)}tbody td:first-child{font-weight:700}th{font-weight:700}
+figure{margin:0;display:flex;flex-direction:column;gap:10px;min-width:0}figcaption{font-size:.85rem;color:var(--muted);line-height:1.5;max-width:68ch}figcaption b{color:var(--fg)}.rows .legend{margin-bottom:-4px}
+.pick{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pick label{font-size:.85rem;color:var(--muted)}.pick select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;max-width:100%}.panel{display:flex;flex-direction:column;gap:14px}.panel[hidden]{display:none}
+@media (max-width:520px){.row{grid-template-columns:1fr}}
+</style>
+
+</head><body>
+
+<main>
+  <header>
+    <h1>Báo cáo hằng tuần: model Damage</h1>
+    <p class="sub">Mỗi tuần một trang, so kết quả tuần này với tuần trước. Số chung là micro-F1 và macro-F1 B3 ở conf 0,25; cột Chênh là micro-F1 so với tuần trước.</p>
+  </header>
+  <div class="tw"><table><thead><tr><th>Tuần (ngày)</th><th class="r">Micro-F1</th><th class="r">Macro-F1</th><th class="r">Chênh</th><th>So sánh</th></tr></thead><tbody><tr><td><a href="reports/2026-12-08.html">2026-12-08</a></td><td class="r">0,608</td><td class="r">0,584</td><td class="r">+0,032</td><td>4 batch so với 3 batch</td></tr></tbody></table></div>
+</main>
+</body></html>

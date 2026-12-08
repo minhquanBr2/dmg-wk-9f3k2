@@ -1,0 +1,11 @@
+# Repo công khai chỉ chứa trang báo cáo. Không bao giờ đưa các file này lên.
+.env
+*.env
+wasabi.yaml
+*.csv
+*.pt
+*.pth
+*.zip
+*.json
+*.py
+*.log
