@@ -1,68 +1,253 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Báo cáo hằng tuần: model Damage</title>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Ma trận train và test</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
-/* Layout: one narrow column. Verdict first, then data sizes, results table, per-class bars, evaluation protocol. */
+/* Layout: one column. Controls, then the train x test matrix, then the comparison table and per-class bars it selects. */
 :root{
-  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2430; --muted:#5d6b7c; --line:#dfe4ea;
-  --old:#9aa8b8; --new:#0f7b78; --warn:#b45309; --warn-bg:#fef3e2; --track:#eceff3; --good:#1a7f37; --bad:#b4372f;
+  --bg:#f6f7f9; --panel:#ffffff; --fg:#1b2430; --muted:#5d6b7c; --line:#dfe4ea; --track:#eceff3;
+  --good:#1a7f37; --bad:#b4372f; --sel:#e2f1f0; --hatch:#e9ecf0;
+  --m1:#8393a7; --m2:#0f7b78; --m3:#b7791f;
   --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#12171d; --panel:#1a212a; --fg:#e8edf2; --muted:#93a0af; --line:#2a333e;
-  --old:#6f7f91; --new:#3fc1bc; --warn:#f0b35a; --warn-bg:#2b2112; --track:#232c36; --good:#4cc38a; --bad:#f08a80; color-scheme:dark}}
+  --bg:#12171d; --panel:#1a212a; --fg:#e8edf2; --muted:#93a0af; --line:#2a333e; --track:#232c36;
+  --good:#4cc38a; --bad:#f08a80; --sel:#15302f; --hatch:#212a34;
+  --m1:#7f90a4; --m2:#3fc1bc; --m3:#e0a84a; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#12171d; --panel:#1a212a; --fg:#e8edf2; --muted:#93a0af; --line:#2a333e;
-  --old:#6f7f91; --new:#3fc1bc; --warn:#f0b35a; --warn-bg:#2b2112; --track:#232c36; --good:#4cc38a; --bad:#f08a80; color-scheme:dark}
+  --bg:#12171d; --panel:#1a212a; --fg:#e8edf2; --muted:#93a0af; --line:#2a333e; --track:#232c36;
+  --good:#4cc38a; --bad:#f08a80; --sel:#15302f; --hatch:#212a34;
+  --m1:#7f90a4; --m2:#3fc1bc; --m3:#e0a84a; color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.5;
   padding-block:32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
-h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
-h1{font-size:1.9rem;line-height:1.15}
-h2{font-size:1.25rem}
-h3{font-size:1rem;margin-top:6px}
+main{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:26px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:1.8rem;line-height:1.15}
+h2{font-size:1.2rem}
 p{margin:0}
-.sub{color:var(--muted);margin-top:8px;max-width:62ch}
-section{display:flex;flex-direction:column;gap:14px;min-width:0}
-.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.rows{display:flex;flex-direction:column;gap:18px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
-.row{display:grid;grid-template-columns:150px 1fr;gap:6px 16px;align-items:center}
+.sub{color:var(--muted);max-width:68ch;margin-top:8px}
+section{display:flex;flex-direction:column;gap:12px;min-width:0}
+figure{margin:0;display:flex;flex-direction:column;gap:10px;min-width:0}
+figcaption{font-size:.85rem;color:var(--muted);line-height:1.5;max-width:72ch}
+figcaption b{color:var(--fg)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+fieldset{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:10px;min-width:0}
+legend{font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:0;margin-bottom:6px}
+.opt{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.opt input{margin-top:4px;accent-color:var(--m2)}
+.opt b{font-weight:600}
+.opt span small{display:block;color:var(--muted);font-size:.85rem}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ctl label{font-size:.85rem;color:var(--muted)}
+select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;max-width:100%}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:.92rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+th{font-size:.78rem;letter-spacing:.03em;color:var(--muted);font-weight:700}
+td:first-child,th:first-child{font-weight:700}
+.r{text-align:right}
+td.best{font-weight:700;color:var(--good)}
+.mx th.colh{text-align:center}
+.mx td{text-align:center;min-width:130px}
+.mx td.rowh{text-align:left}
+.colbtn{font:inherit;font-size:.85rem;font-weight:700;color:var(--fg);background:none;border:1px solid transparent;border-radius:8px;padding:4px 10px;cursor:default}
+.mode-col .colbtn{cursor:pointer;border-color:var(--line)}
+.mode-col .colbtn[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.colbtn:focus-visible,.rowck:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.rowh label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.rowh input{margin-top:4px;accent-color:var(--m2)}
+.rowh small{display:block;color:var(--muted);font-weight:400;font-size:.78rem}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+td.off{background:repeating-linear-gradient(135deg,var(--hatch) 0 6px,transparent 6px 12px);color:var(--muted);font-size:.8rem}
+td.sel{background:var(--sel)}
+td.dim{opacity:.45}
+.v{font-size:1.1rem;font-weight:600;display:block}
+.v2{font-size:.75rem;color:var(--muted);display:block}
+.legend{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.rows{display:flex;flex-direction:column;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.row{display:grid;grid-template-columns:150px 1fr;gap:4px 16px;align-items:center}
 .row .lab{font-size:.9rem;font-weight:500}
-.row .lab small{display:block;color:var(--muted);font-weight:400;font-size:.78rem}
-.bars{display:flex;flex-direction:column;gap:5px;min-width:0}
+.row .lab small{display:block;color:var(--muted);font-weight:400;font-size:.76rem}
+.bars{display:flex;flex-direction:column;gap:4px;min-width:0}
 .bar{display:flex;align-items:center;gap:8px;min-width:0}
-.fill{height:16px;border-radius:3px;flex:none}
-.val{font-size:.85rem;font-variant-numeric:tabular-nums;white-space:nowrap}
-.delta{font-size:.8rem;color:var(--new);font-weight:600;margin-left:4px}
+.fill{height:14px;border-radius:3px;flex:none}
+.val{font-size:.82rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.delta{font-size:.78rem;font-weight:600;margin-left:4px;color:var(--good)}
 .delta.neg{color:var(--bad)}
-.note{font-size:.85rem;color:var(--muted)}
-.status{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
-.status b{color:var(--warn)}
-.tw{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:.92rem;background:var(--panel);border:1px solid var(--line)}
-th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
-th{font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600}
-td.r,th.r{text-align:right}
-ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:8px;max-width:68ch}
-tr.grp td{background:var(--track);font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600}
-.c{color:var(--muted);font-size:.8rem}
-ol{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px;max-width:68ch}
-code{font-size:.85em;background:var(--track);padding:1px 5px;border-radius:4px}
-td.best{font-weight:700;color:var(--good)}tbody td:first-child{font-weight:700}th{font-weight:700}
-figure{margin:0;display:flex;flex-direction:column;gap:10px;min-width:0}figcaption{font-size:.85rem;color:var(--muted);line-height:1.5;max-width:68ch}figcaption b{color:var(--fg)}.rows .legend{margin-bottom:-4px}
-.pick{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pick label{font-size:.85rem;color:var(--muted)}.pick select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;max-width:100%}.panel{display:flex;flex-direction:column;gap:14px}.panel[hidden]{display:none}
-@media (max-width:520px){.row{grid-template-columns:1fr}}
+.msg{color:var(--muted);padding:6px 0}
+.tag{font-size:.7rem;border:1px solid var(--line);border-radius:8px;padding:0 6px;color:var(--muted);margin-left:4px}
+@media (max-width:560px){.row{grid-template-columns:1fr}}
 </style>
-
-</head><body>
+</head>
+<body>
 
 <main>
   <header>
-    <h1>Báo cáo hằng tuần: model Damage</h1>
-    <p class="sub">Mỗi tuần một trang, so kết quả tuần này với tuần trước. Micro-F1, macro-F1 (B3, conf 0,25) và cột Chênh luôn tính trên <b>ảnh chung</b>, tức các nguồn mà cả hai model đều đã train, nên so được giữa các tuần. Cột "Nguồn mới" là micro-F1 trên ảnh của nguồn vừa thêm (tuần trước → tuần này); model tuần trước chưa từng thấy nguồn đó, nên không dùng để kết luận model tốt hơn.</p>
+    <h1>Ma trận train và test</h1>
+    <p class="sub">Model Damage train trên 3 batch hoặc 4 batch dữ liệu, chấm trên tập test của từng batch. Chọn cách so sánh ở dưới, bảng và biểu đồ theo từng lớp sẽ đổi theo. Chấm theo vùng B3, dự đoán conf ≥ 0,25.</p>
   </header>
-  <figure><div class="tw"><table><thead><tr><th>Tuần (ngày)</th><th class="r">Ảnh chung</th><th class="r">Micro-F1</th><th class="r">Macro-F1</th><th class="r">Chênh</th><th class="r">Nguồn mới</th><th>So sánh</th></tr></thead><tbody><tr><td><a href="reports/2026-12-08.html">2026-12-08</a></td><td class="r">558</td><td class="r">0,594</td><td class="r">0,571</td><td class="r">−0,011</td><td class="r">0,486 → 0,654 <span class=c>(GIC-11)</span></td><td>4 batch so với 3 batch</td></tr><tr><td><a href="reports/2026-11-27.html">2026-11-27</a></td><td class="r">558</td><td class="r">0,605</td><td class="r">0,586</td><td class="r">—</td><td class="r">—</td><td>clean150 (3 batch)</td></tr></tbody></table></div>
-  <figcaption><b>Table 1:</b> Các tuần đã báo cáo, mới nhất trên cùng. Chênh là micro-F1 của tuần này trừ micro-F1 của model tuần trước, cùng chấm trên ảnh chung; dưới khoảng 0,02 nằm trong nhiễu. "—" là không có (báo cáo đầu tiên hoặc không thêm nguồn mới).</figcaption></figure>
+
+  <section class="panel" aria-label="Điều khiển">
+    <fieldset>
+      <legend>Cách so sánh</legend>
+      <label class="opt"><input type="radio" name="mode" value="col"><span><b>So sánh theo hàng dọc</b><small>Cùng một tập test, xem các model train với dữ liệu khác nhau cải thiện kết quả thế nào qua từng lần train. Bấm tiêu đề cột trong ma trận để chọn tập test.</small></span></label>
+      <label class="opt"><input type="radio" name="mode" value="diag" checked><span><b>So sánh theo hàng chéo</b><small>Mỗi model được chấm trên đúng phạm vi dữ liệu mình được train: chất lượng thế nào nếu dùng model trên dữ liệu nó phụ trách.</small></span></label>
+    </fieldset>
+    <div class="ctl"><label for="metric">Chỉ số</label>
+      <select id="metric"><option value="auc" selected>AUC-PR</option><option value="map50">mAP50</option><option value="map5095">mAP50:95</option><option value="f1">F1</option><option value="recall">Recall</option><option value="prec">Precision</option></select></div>
+  </section>
+
+  <section>
+    <h2>1. Ma trận</h2>
+    <figure>
+      <div class="tw"><table class="mx" id="mx"><thead id="mxh"></thead><tbody id="mxb"></tbody></table></div>
+      <figcaption id="cap1"></figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>2. Các model đang so sánh</h2>
+    <p class="msg" id="nomsg" hidden></p>
+    <div id="cmp">
+      <figure>
+        <div class="tw"><table id="t2"><thead id="t2h"></thead><tbody id="t2b"></tbody></table></div>
+        <figcaption id="cap2"></figcaption>
+      </figure>
+      <figure style="margin-top:18px">
+        <div class="rows" id="fig"><div class="legend" id="leg"></div><div id="cls"></div></div>
+        <figcaption id="cap3"></figcaption>
+      </figure>
+    </div>
+  </section>
 </main>
-</body></html>
+
+<script>
+const D = {"models":[{"id":"m3","run":"c150","label":"3 batch","sub":"GIC-10, VehiDE-3, VehiDE-6","date":"24/11 – 25/11/2026","own":"T3","train":["GIC-10","VehiDE-3","VehiDE-6"]},{"id":"m4b","run":"c4b","label":"4 batch","sub":"thêm GIC-11","date":"06/12 – 07/12/2026","own":"T4","train":["GIC-10","VehiDE-3","VehiDE-6","GIC-11"]}],"tests":[{"id":"T3","label":"Test 3 batch","sources":["GIC-10","VehiDE-3","VehiDE-6"],"n_img":558},{"id":"T4","label":"Test 4 batch","sources":["GIC-10","VehiDE-3","VehiDE-6","GIC-11"],"n_img":727}],"cells":{"m3|T3":{"tot":{"n_gt":2029,"n_pred":1746,"recall":0.5184820108427797,"prec":0.7250859106529209,"f1":0.6046215803587601,"auc":0.49343165858907123,"map50":0.3016269254296177,"map5095":0.15802545782012187},"per":{"D-01":{"n_gt":7,"n_pred":8,"recall":0.7142857142857143,"prec":0.875,"f1":0.7865168539325842,"auc":0.6349206349206349,"map50":0.3327056277056277,"map5095":0.157978354978355},"D-02":{"n_gt":1185,"n_pred":1138,"recall":0.5763713080168776,"prec":0.726713532513181,"f1":0.6428696217781317,"auc":0.5488806345716629,"map50":0.3658119652100304,"map5095":0.15130862276016716},"D-03":{"n_gt":4,"n_pred":1,"recall":0.25,"prec":1.0,"f1":0.4,"auc":0.25,"map50":0.05825925925925926,"map5095":0.03642592592592593},"D-04":{"n_gt":1,"n_pred":0,"recall":0.0,"prec":0.0,"f1":0.0,"auc":0.0,"map50":0.0,"map5095":0.0},"D-05":{"n_gt":58,"n_pred":65,"recall":0.5,"prec":0.5076923076923077,"f1":0.5038167938931297,"auc":0.4598153797342393,"map50":0.38932252323487415,"map5095":0.18383766630167037},"D-06":{"n_gt":61,"n_pred":32,"recall":0.29508196721311475,"prec":0.65625,"f1":0.407108239095315,"auc":0.29014308017534146,"map50":0.24787079432108136,"map5095":0.12639091404812813},"D-07":{"n_gt":220,"n_pred":141,"recall":0.3,"prec":0.6879432624113475,"f1":0.41780330222541273,"auc":0.2844020877585551,"map50":0.14726641428801535,"map5095":0.04956297422960718},"D-08":{"n_gt":15,"n_pred":19,"recall":0.6,"prec":0.7894736842105263,"f1":0.6818181818181819,"auc":0.5534330484330484,"map50":0.47887967664519393,"map5095":0.24217680308197548},"D-09":{"n_gt":8,"n_pred":1,"recall":0.125,"prec":1.0,"f1":0.2222222222222222,"auc":0.125,"map50":0.07984246575342466,"map5095":0.041057596513075965},"D-10":{"n_gt":7,"n_pred":2,"recall":0.0,"prec":0.0,"f1":0.0,"auc":0.0,"map50":0.011153846153846155,"map5095":0.006692307692307694},"D-11":{"n_gt":107,"n_pred":80,"recall":0.5981308411214953,"prec":0.8875,"f1":0.7146339545490289,"auc":0.5970850578115142,"map50":0.455000247989252,"map5095":0.23021619122988762},"D-12":{"n_gt":63,"n_pred":54,"recall":0.6825396825396826,"prec":0.8518518518518519,"f1":0.7578544061302682,"auc":0.7249889958658134,"map50":0.7203427198538528,"map5095":0.4756471483466161},"D-13":{"n_gt":218,"n_pred":145,"recall":0.3623853211009174,"prec":0.6689655172413793,"f1":0.47010827888715073,"auc":0.32568253211181186,"map50":0.28298896051027045,"map5095":0.11886880375950963},"D-14":{"n_gt":75,"n_pred":60,"recall":0.72,"prec":0.8333333333333334,"f1":0.7725321888412018,"auc":0.6889657438813863,"map50":0.6533324550899209,"map5095":0.3921931006144798}},"macro":0.5858408481749549,"aucmacro":0.48999543898879055,"nbig":8,"n_img":558,"split":{}},"m4b|T3":{"tot":{"n_gt":2029,"n_pred":1424,"recall":0.4770823065549532,"prec":0.7865168539325843,"f1":0.5939118773610539,"auc":0.509058018624019,"map50":0.3436046702374898,"map5095":0.17666892251836036},"per":{"D-01":{"n_gt":7,"n_pred":4,"recall":0.5714285714285714,"prec":0.75,"f1":0.6486486486486486,"auc":0.6190476190476191,"map50":0.39,"map5095":0.16725},"D-02":{"n_gt":1185,"n_pred":938,"recall":0.5409282700421941,"prec":0.7814498933901919,"f1":0.6393153647652877,"auc":0.5681978762025546,"map50":0.3886512037279009,"map5095":0.16445002359319258},"D-03":{"n_gt":4,"n_pred":0,"recall":0.0,"prec":0.0,"f1":0.0,"auc":0.25,"map50":0.245,"map5095":0.147},"D-04":{"n_gt":1,"n_pred":0,"recall":0.0,"prec":0.0,"f1":0.0,"auc":0.0,"map50":0.0,"map5095":0.0},"D-05":{"n_gt":58,"n_pred":51,"recall":0.4827586206896552,"prec":0.6666666666666666,"f1":0.56,"auc":0.47492134344045234,"map50":0.4179379324826788,"map5095":0.21947799267862003},"D-06":{"n_gt":61,"n_pred":24,"recall":0.22950819672131148,"prec":0.7083333333333334,"f1":0.3466860888565186,"auc":0.2744704275152684,"map50":0.24107757805805785,"map5095":0.11589796552932452},"D-07":{"n_gt":220,"n_pred":112,"recall":0.2590909090909091,"prec":0.7589285714285714,"f1":0.3863020251953437,"auc":0.3236464518120349,"map50":0.20311121008468708,"map5095":0.06748459887424067},"D-08":{"n_gt":15,"n_pred":11,"recall":0.3333333333333333,"prec":0.6363636363636364,"f1":0.43749999999999994,"auc":0.4757834757834758,"map50":0.5428057616008279,"map5095":0.23912218136015656},"D-09":{"n_gt":8,"n_pred":0,"recall":0.0,"prec":0.0,"f1":0.0,"auc":0.0,"map50":0.22834101382488478,"map5095":0.07438248847926268},"D-10":{"n_gt":7,"n_pred":0,"recall":0.0,"prec":0.0,"f1":0.0,"auc":0.0,"map50":0.003085106382978723,"map5095":0.0006170212765957446},"D-11":{"n_gt":107,"n_pred":59,"recall":0.48598130841121495,"prec":0.9491525423728814,"f1":0.6428256070640177,"auc":0.5908772394175531,"map50":0.4710410054036087,"map5095":0.2192810997063445},"D-12":{"n_gt":63,"n_pred":54,"recall":0.6507936507936508,"prec":0.8703703703703703,"f1":0.7447342995169083,"auc":0.6988753271054771,"map50":0.7021368040520293,"map5095":0.48707455390208676},"D-13":{"n_gt":218,"n_pred":111,"recall":0.3256880733944954,"prec":0.7837837837837838,"f1":0.46016314672030395,"auc":0.35467392038202544,"map50":0.2836922815347189,"map5095":0.12971441675952824},"D-14":{"n_gt":75,"n_pred":60,"recall":0.7333333333333333,"prec":0.85,"f1":0.7873684210526316,"auc":0.7086026527609438,"map50":0.6935854861724843,"map5095":0.4416125730976931}},"macro":0.5709243691463765,"aucmacro":0.4992831548295387,"nbig":8,"n_img":558,"split":{}},"m3|T4":{"tot":{"n_gt":2631,"n_pred":2365,"recall":0.492208285822881,"prec":0.6947145877378436,"f1":0.5761861768503513,"auc":0.4580455342971785,"map50":0.26510871778501305,"map5095":0.1398469176536195},"per":{"D-01":{"n_gt":8,"n_pred":8,"recall":0.625,"prec":0.875,"f1":0.7291666666666666,"auc":0.5555555555555556,"map50":0.28610160427807485,"map5095":0.13578930481283422},"D-02":{"n_gt":1601,"n_pred":1644,"recall":0.561524047470331,"prec":0.7019464720194647,"f1":0.6239319683296697,"auc":0.5227814115007002,"map50":0.3272557578401686,"map5095":0.1293166594825543},"D-03":{"n_gt":4,"n_pred":1,"recall":0.25,"prec":1.0,"f1":0.4,"auc":0.25,"map50":0.05693650793650794,"map5095":0.035500000000000004},"D-04":{"n_gt":2,"n_pred":0,"recall":0.0,"prec":0.0,"f1":0.0,"auc":0.0,"map50":0.0,"map5095":0.0},"D-05":{"n_gt":73,"n_pred":81,"recall":0.4794520547945205,"prec":0.5185185185185185,"f1":0.49822064056939497,"auc":0.44569508393532176,"map50":0.3769905166011339,"map5095":0.19341965784087015},"D-06":{"n_gt":78,"n_pred":34,"recall":0.23076923076923078,"prec":0.6176470588235294,"f1":0.336,"auc":0.22426630527737262,"map50":0.19212412043500285,"map5095":0.0984698416888407},"D-07":{"n_gt":295,"n_pred":171,"recall":0.24067796610169492,"prec":0.6432748538011696,"f1":0.35029490255881235,"auc":0.21738250349064342,"map50":0.1076497829172684,"map5095":0.03680774155690556},"D-08":{"n_gt":21,"n_pred":21,"recall":0.42857142857142855,"prec":0.7142857142857143,"f1":0.5357142857142858,"auc":0.3787268416138385,"map50":0.34418359418359423,"map5095":0.1731772066317521},"D-09":{"n_gt":13,"n_pred":1,"recall":0.07692307692307693,"prec":1.0,"f1":0.14285714285714288,"auc":0.07692307692307693,"map50":0.04831904761904762,"map5095":0.02484134199134199},"D-10":{"n_gt":8,"n_pred":2,"recall":0.0,"prec":0.0,"f1":0.0,"auc":0.0,"map50":0.008928571428571428,"map5095":0.005357142857142857},"D-11":{"n_gt":124,"n_pred":97,"recall":0.5725806451612904,"prec":0.8247422680412371,"f1":0.6759088475040163,"auc":0.5552656351763788,"map50":0.4071259537962823,"map5095":0.20249103105395588},"D-12":{"n_gt":69,"n_pred":62,"recall":0.6666666666666666,"prec":0.8387096774193549,"f1":0.7428571428571428,"auc":0.6847188562494345,"map50":0.6681825000000015,"map5095":0.4377523933246513},"D-13":{"n_gt":254,"n_pred":174,"recall":0.32677165354330706,"prec":0.6149425287356322,"f1":0.4267659778952426,"auc":0.2967508086579666,"map50":0.2497250219973815,"map5095":0.10569091956405394},"D-14":{"n_gt":81,"n_pred":69,"recall":0.691358024691358,"prec":0.7681159420289855,"f1":0.7277185239671448,"auc":0.631687410271057,"map50":0.6379990699571478,"map5095":0.37924360634577015}},"macro":0.5477122504601779,"aucmacro":0.4473185018198594,"nbig":8,"n_img":727,"split":{"common":{"f1":0.6046215803587601,"n_img":558},"new":{"f1":0.48552220493890624,"n_img":169}}},"m4b|T4":{"tot":{"n_gt":2631,"n_pred":2086,"recall":0.5039908779931584,"prec":0.7674976030680729,"f1":0.6084393159505074,"auc":0.5160238693667772,"map50":0.3358657952152101,"map5095":0.17479893289786022},"per":{"D-01":{"n_gt":8,"n_pred":4,"recall":0.5,"prec":0.75,"f1":0.6,"auc":0.5416666666666667,"map50":0.3425,"map5095":0.14600000000000002},"D-02":{"n_gt":1601,"n_pred":1416,"recall":0.5715178013741412,"prec":0.7747175141242938,"f1":0.6577822543519083,"auc":0.5840001819727033,"map50":0.39395706903772787,"map5095":0.15958419621087988},"D-03":{"n_gt":4,"n_pred":0,"recall":0.0,"prec":0.0,"f1":0.0,"auc":0.25,"map50":0.245,"map5095":0.147},"D-04":{"n_gt":2,"n_pred":0,"recall":0.0,"prec":0.0,"f1":0.0,"auc":0.0,"map50":0.0,"map5095":0.0},"D-05":{"n_gt":73,"n_pred":72,"recall":0.5205479452054794,"prec":0.6666666666666666,"f1":0.5846153846153846,"auc":0.49282213283849546,"map50":0.4699122934144705,"map5095":0.24940614899012775},"D-06":{"n_gt":78,"n_pred":37,"recall":0.28205128205128205,"prec":0.7297297297297297,"f1":0.40684931506849314,"auc":0.3070394329973391,"map50":0.26092092724374655,"map5095":0.12695510288905837},"D-07":{"n_gt":295,"n_pred":178,"recall":0.26440677966101694,"prec":0.6685393258426966,"f1":0.3789422115168711,"auc":0.2768591605557685,"map50":0.2078185392330352,"map5095":0.06944759634449196},"D-08":{"n_gt":21,"n_pred":16,"recall":0.3333333333333333,"prec":0.625,"f1":0.43478260869565216,"auc":0.3888769960198532,"map50":0.4505513784461153,"map5095":0.20906040318792832},"D-09":{"n_gt":13,"n_pred":13,"recall":0.38461538461538464,"prec":0.8461538461538461,"f1":0.5288461538461539,"auc":0.34615384615384615,"map50":0.18432332378076643,"map5095":0.06731351424841514},"D-10":{"n_gt":8,"n_pred":0,"recall":0.0,"prec":0.0,"f1":0.0,"auc":0.0,"map50":0.0026595744680851063,"map5095":0.0005319148936170213},"D-11":{"n_gt":124,"n_pred":80,"recall":0.5161290322580645,"prec":0.9,"f1":0.6560364464692484,"auc":0.5945780075902168,"map50":0.47918471348169844,"map5095":0.22392858222752338},"D-12":{"n_gt":69,"n_pred":63,"recall":0.6521739130434783,"prec":0.8095238095238095,"f1":0.7223796033994334,"auc":0.662885112555566,"map50":0.6811772453216095,"map5095":0.46788705701065664},"D-13":{"n_gt":254,"n_pred":138,"recall":0.3425196850393701,"prec":0.7681159420289855,"f1":0.4737734395068071,"auc":0.3664546596331888,"map50":0.2886097077921848,"map5095":0.12679832274282646},"D-14":{"n_gt":81,"n_pred":69,"recall":0.7530864197530864,"prec":0.8260869565217391,"f1":0.7878993881713121,"auc":0.6999168339292934,"map50":0.6955063607935021,"map5095":0.45327222182451815}},"macro":0.5835347553874323,"aucmacro":0.4980694402590714,"nbig":8,"n_img":727,"split":{"common":{"f1":0.5939118773610539,"n_img":558},"new":{"f1":0.6540514055431691,"n_img":169}}}},"names":{"D-01":"Rỉ sét, ăn mòn","D-02":"Trầy xước","D-03":"Mài xước sâu","D-04":"Mẻ","D-05":"Bung","D-06":"Xô lệch","D-07":"Móp trơn","D-08":"Móp nhăn","D-09":"Cong vênh","D-10":"Nứt vật liệu","D-11":"Vỡ đèn","D-12":"Vỡ kính","D-13":"Vỡ vật liệu","D-14":"Mất bộ phận"}};
+const MC = ["var(--m1)", "var(--m2)", "var(--m3)"];
+const nf = (x, d = 3) => x.toFixed(d).replace(".", ",");
+const th = (v) => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const MET = {f1: "F1", recall: "Recall", prec: "Precision", auc: "AUC-PR", map50: "mAP50", map5095: "mAP50:95"};
+const isMap = () => S.metric === "map50" || S.metric === "map5095";
+const S = {mode: "diag", col: "T4", rows: new Set(["m3", "m4b"]), metric: "auc"};
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const model = (id) => D.models.find((m) => m.id === id);
+const test = (id) => D.tests.find((t) => t.id === id);
+const cell = (m, t) => D.cells[m.id + "|" + t.id];
+const valid = (m, t) => m.train.every((s) => t.sources.includes(s));
+const colorOf = (m) => MC[D.models.indexOf(m)];
+const pairs = () => D.models.filter((m) => S.rows.has(m.id)).map((m) => [m, S.mode === "col" ? test(S.col) : test(m.own)]).filter(([m, t]) => valid(m, t));
+
+function renderMatrix() {
+  document.getElementById("mx").className = "mx mode-" + S.mode;
+  const h = document.getElementById("mxh"); h.replaceChildren();
+  const tr = el("tr"); tr.append(el("th", null, "Train ↓  Test →"));
+  D.tests.forEach((t) => {
+    const th_ = el("th", "colh");
+    const b = el("button", "colbtn", t.label); b.type = "button"; b.setAttribute("aria-pressed", String(S.mode === "col" && S.col === t.id));
+    b.disabled = S.mode !== "col";
+    b.addEventListener("click", () => { S.col = t.id; render(); });
+    th_.append(b, el("div", "v2", th(t.n_img) + " ảnh, " + th(cell(D.models[0], t).tot.n_gt) + " vết"));
+    tr.append(th_);
+  });
+  h.append(tr);
+  const body = document.getElementById("mxb"); body.replaceChildren();
+  D.models.forEach((m) => {
+    const r = el("tr"); const rh = el("td", "rowh"); const lb = el("label"); const ck = el("input", "rowck"); ck.type = "checkbox"; ck.checked = S.rows.has(m.id);
+    ck.setAttribute("aria-label", "So sánh " + m.label);
+    ck.addEventListener("change", () => { ck.checked ? S.rows.add(m.id) : S.rows.delete(m.id); render(); });
+    const sp = el("span"); const sw = el("i", "sw"); sw.style.background = colorOf(m); sp.append(sw, document.createTextNode(m.label), el("small", null, m.sub), el("small", null, "Train: " + m.date));
+    lb.append(ck, sp); rh.append(lb); r.append(rh);
+    D.tests.forEach((t) => {
+      const td = el("td");
+      if (!valid(m, t)) {
+        td.className = "off"; td.textContent = "không dùng";
+        td.title = m.label + " đã train trên nguồn mà " + t.label + " không có, nên ô này bỏ qua.";
+      } else {
+        const c = cell(m, t);
+        td.append(el("span", "v", nf(c.tot[S.metric === "prec" ? "prec" : S.metric])));
+        if (S.metric === "f1") td.append(el("span", "v2", "macro " + nf(c.macro)));
+        if (S.metric === "auc") td.append(el("span", "v2", "macro " + nf(c.aucmacro)));
+        const chosen = S.mode === "col" ? t.id === S.col : t.id === m.own;
+        if (chosen && S.rows.has(m.id)) td.classList.add("sel");
+        else if (!S.rows.has(m.id)) td.classList.add("dim");
+      }
+      r.append(td);
+    });
+    body.append(r);
+  });
+  document.getElementById("cap1").innerHTML = "<b>Table 1:</b> Mỗi hàng là model train trên một bộ dữ liệu, mỗi cột là một tập test. Số trong ô là " + (isMap() ? MET[S.metric] + " của mask (Ultralytics val, conf 0,001, ảnh nguyên khổ imgsz 1024, trung bình các lớp)" : MET[S.metric] + " B3 " + (S.metric === "auc" ? "(diện tích dưới đường precision-recall, quét mọi ngưỡng conf)" : "ở conf 0,25") + " gộp mọi lớp") + (S.metric === "f1" ? " (dòng nhỏ là macro-F1 của các lớp từ 50 vết)" : S.metric === "auc" ? " (dòng nhỏ là macro của các lớp từ 50 vết)" : "") +
+    ". Ô gạch chéo là cặp không dùng (model đã train trên nguồn mà tập test không có), nên ma trận chỉ có nửa tam giác. Ô nền màu là các ô đang được so sánh ở mục 2. Tick hoặc bỏ tick một hàng để thêm hoặc bớt model.";
+}
+
+function splitNote(P) {
+  const c = P.map(([m, t]) => cell(m, t));
+  if (!c.every((x) => x.split && x.split.common && x.split.new)) return "";
+  return " Tách theo nguồn ảnh (micro-F1): trên " + th(c[0].split.common.n_img) + " ảnh của 3 nguồn cũ, " + c.map((x) => nf(x.split.common.f1)).join(" → ") +
+    "; trên " + th(c[0].split.new.n_img) + " ảnh GIC-11, " + c.map((x) => nf(x.split.new.f1)).join(" → ") + ". Model 3 batch chưa từng thấy GIC-11 khi train, nên phần tăng ở cột này gắn với nguồn ảnh đó.";
+}
+function renderCompare() {
+  const P = pairs(); const nomsg = document.getElementById("nomsg"); const cmp = document.getElementById("cmp");
+  if (P.length < 2) {
+    cmp.hidden = true; nomsg.hidden = false;
+    nomsg.textContent = S.mode === "col" ? "Cột " + test(S.col).label + " chỉ có " + P.length + " model đang được tick và dùng được. Chọn cột khác hoặc tick thêm model."
+                                         : "Tick ít nhất hai model để so sánh theo đường chéo.";
+    return;
+  }
+  cmp.hidden = false; nomsg.hidden = true;
+  // Table 2
+  const hh = document.getElementById("t2h"); hh.replaceChildren(); const hr = el("tr");
+  ["Model", "Tập test", "Ảnh", "Vết", "Micro-F1", "Macro-F1", "Recall", "Precision", "AUC-PR", "mAP50", "mAP50:95"].forEach((t, i) => hr.append(el("th", i > 1 ? "r" : null, t)));
+  hh.append(hr);
+  const val = (c, k) => (k === "micro" ? c.tot.f1 : k === "macro" ? c.macro : k === "recall" ? c.tot.recall : k === "auc" ? c.tot.auc : k === "map50" ? c.tot.map50 : k === "map5095" ? c.tot.map5095 : c.tot.prec);
+  const keys = ["micro", "macro", "recall", "prec", "auc", "map50", "map5095"];
+  const best = {}; keys.forEach((k) => { best[k] = Math.max(...P.map(([m, t]) => val(cell(m, t), k))); });
+  const tb = document.getElementById("t2b"); tb.replaceChildren();
+  P.forEach(([m, t]) => {
+    const c = cell(m, t); const r = el("tr"); const f = el("td"); const sw = el("i", "sw"); sw.style.background = colorOf(m); f.append(sw, document.createTextNode(m.label)); r.append(f);
+    r.append(el("td", null, t.label), el("td", "r", th(t.n_img)), el("td", "r", th(c.tot.n_gt)));
+    keys.forEach((k) => { const v = val(c, k); const same = P.every(([m2, t2]) => val(cell(m2, t2), k) === v); r.append(el("td", "r" + (v === best[k] && !same ? " best" : ""), nf(v))); });
+    tb.append(r);
+  });
+  const dif = S.mode === "diag";
+  document.getElementById("cap2").innerHTML = "<b>Table 2:</b> " + (dif
+    ? "So theo hàng chéo: mỗi model chấm trên đúng phạm vi dữ liệu mình được train, nên tập test của từng model khác nhau (cột Tập test). Cho biết chất lượng khi dùng model trên dữ liệu nó phụ trách. Không tách được \"model tốt hơn\" khỏi \"tập test dễ hơn hay khó hơn\", và mỗi tập chỉ vài trăm ảnh nên chênh dưới khoảng 0,04 nằm trong nhiễu."
+    : "So theo hàng dọc: cùng tập " + test(S.col).label + " (" + th(test(S.col).n_img) + " ảnh), các model train với lượng dữ liệu khác nhau. Ảnh test giống hệt nhau nên chênh lệch đến từ dữ liệu train. Chênh dưới khoảng 0,02 nằm trong nhiễu." + splitNote(P)) +
+    " Số in đậm màu xanh là giá trị tốt nhất của cột. Micro-F1, macro-F1, Recall, Precision và AUC-PR theo cách chấm B3 (conf 0,25 cho F1, Recall, Precision); mAP50 và mAP50:95 là của mask, chấm bằng Ultralytics val ở conf 0,001, không dùng SAHI, nên không so trực tiếp với các cột B3.";
+  // Figure 1
+  const lg = document.getElementById("leg"); lg.replaceChildren();
+  P.forEach(([m, t]) => { const s = el("span"); const sw = el("i", "sw"); sw.style.background = colorOf(m); s.append(sw, document.createTextNode(m.label + (dif ? " trên " + t.label : ""))); lg.append(s); });
+  const box = document.getElementById("cls"); box.replaceChildren(); box.style.cssText = "display:flex;flex-direction:column;gap:16px";
+  const key = S.metric;
+  Object.keys(D.names).forEach((c) => {
+    const row = el("div", "row"); const lab = el("div", "lab", c + " " + D.names[c]);
+    const counts = [...new Set(P.map(([m, t]) => cell(m, t).per[c].n_gt))];
+    const small = P.some(([m, t]) => cell(m, t).per[c].n_gt < 50);
+    const sm = el("small", null, counts.map(th).join(" / ") + " vết"); if (small) sm.append(el("span", "tag", "ít vết"));
+    lab.append(sm); const bars = el("div", "bars");
+    P.forEach(([m, t], i) => {
+      const v = cell(m, t).per[c][key]; const b = el("div", "bar"); const f = el("div", "fill"); f.style.width = Math.min(v, 1) * 100 + "%"; f.style.background = colorOf(m);
+      const tx = el("span", "val", nf(v));
+      if (P.length === 2 && i === 1) { const d = v - cell(P[0][0], P[0][1]).per[c][key]; if (Math.abs(d) >= 0.03) { const ds = el("span", "delta" + (d < 0 ? " neg" : ""), (d > 0 ? "+" : "−") + nf(Math.abs(d))); tx.append(ds); } }
+      b.append(f, tx); bars.append(b);
+    });
+    row.append(lab, bars); box.append(row);
+  });
+  document.getElementById("cap3").innerHTML = "<b>Figure 1:</b> " + (isMap() ? MET[S.metric] + " của mask" : MET[S.metric] + " B3 " + (S.metric === "auc" ? "(quét mọi ngưỡng conf)" : "ở conf 0,25")) + " của từng lớp, mỗi model một thanh, thang từ 0 đến 1. " +
+    (dif ? "Số vết dưới tên lớp liệt kê số vết trong tập test của từng model." : "Số vết dưới tên lớp là của tập " + test(S.col).label + ".") +
+    (P.length === 2 ? " Số xanh hoặc đỏ cạnh thanh thứ hai là chênh so với thanh thứ nhất, chỉ hiện khi từ 0,03 trở lên." : "") +
+    " Lớp có dưới 50 vết trong tập test rất dao động, không dùng để kết luận.";
+}
+
+function render() { renderMatrix(); renderCompare(); }
+document.querySelectorAll('input[name="mode"]').forEach((r) => r.addEventListener("change", () => { S.mode = r.value; render(); }));
+document.getElementById("metric").addEventListener("change", (e) => { S.metric = e.target.value; render(); });
+render();
+</script>
+
+</body>
+</html>
